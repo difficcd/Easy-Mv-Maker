@@ -21,7 +21,10 @@ import { useCallback, useRef } from 'react';
 import type { BitmapLookup } from '../canvas/strokes.ts';
 import { dotPathRange, isV2, STROKE_RENDER_V3, STROKE_RENDER_V4 } from '../canvas/strokes.ts';
 import { lightenStroke } from '../core/simplifyStroke.ts';
-import { withPrediction } from '../core/strokePrediction.ts';
+import { lowLatencyOverlay, withPrediction } from '../core/strokePrediction.ts';
+
+/** Read once: the platform does not change while the page is open. */
+const LOW_LATENCY = typeof navigator !== 'undefined' && lowLatencyOverlay(navigator.userAgent);
 
 /** Samples up to which a marker stroke's preview is redrawn whole each frame. */
 const MARKER_REDRAW_MAX = 1200;
@@ -49,9 +52,10 @@ export function useLiveOverlay({ strokeRef, bitmapStoreRef, drawStrokes }: { str
      * Desynchronized: the first getContext fixes a canvas's options, and this is the only place the
      * overlay's is taken. A low-latency canvas lets the browser show what was drawn without waiting
      * on the page's compositing, which is a frame of the delay between the pen and its line on a
-     * PC tablet (2026-10-25). Where the browser cannot honour it, it is an ordinary canvas.
+     * PC tablet (2026-10-25). Where the browser cannot honour it, it is an ordinary canvas. Windows
+     * only: on a Galaxy Tab it painted the empty overlay black (`lowLatencyOverlay`).
      */
-    const ctx = () => overlayRef.current?.getContext('2d', { desynchronized: true }) ?? null;
+    const ctx = () => overlayRef.current?.getContext('2d', { desynchronized: LOW_LATENCY }) ?? null;
 
     /**
      * Wipe it. Safe to call when there is no overlay yet.
