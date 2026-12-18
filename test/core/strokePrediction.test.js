@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withPrediction, PREDICTION_MAX, PREDICTION_REACH } from '../../src/core/strokePrediction.ts';
+import { lowLatencyOverlay, withPrediction, PREDICTION_MAX, PREDICTION_REACH } from '../../src/core/strokePrediction.ts';
 
 // The pen's line trailed the pen on a PC tablet (2026-10-25); the preview draws to where the
 // browser predicts the pen is going. The guess must stay a short tail.
@@ -29,4 +29,12 @@ test(`no more than ${PREDICTION_MAX} are drawn`, () => {
 test(`a guess more than ${PREDICTION_REACH}px away ends the tail there`, () => {
     const out = withPrediction(real, [{ x: 15, y: 0, pressure: 0.5 }, { x: 10 + PREDICTION_REACH + 5, y: 0, pressure: 0.5 }, { x: 16, y: 0, pressure: 0.5 }]);
     assert.deepEqual(out.map(p => p.x), [0, 10, 15]);
+});
+
+// A desynchronized overlay painted the empty canvas black on a Galaxy Tab before the first stroke.
+test('the low-latency overlay is for Windows only, not a tablet asking for desktop sites', () => {
+    assert.equal(lowLatencyOverlay('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'), true);
+    assert.equal(lowLatencyOverlay('Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'), false);
+    assert.equal(lowLatencyOverlay('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'), false);
+    assert.equal(lowLatencyOverlay('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'), false);
 });

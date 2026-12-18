@@ -201,6 +201,7 @@ Where the pen is about to be, drawn ahead of the samples on the live overlay onl
 | `withPrediction` | A stroke's points with the browser's predicted ones after them, at the last real pressure; at most `PREDICTION_MAX`, none past `PREDICTION_REACH` of the last real point. The real points are not changed. |
 | `PREDICTION_MAX` | 3: predicted points drawn at most; past that the guess overshoots on turns. |
 | `PREDICTION_REACH` | 40px: how far ahead a predicted point may be before the tail stops there. |
+| `lowLatencyOverlay` | Whether the live overlay may take a desynchronized context: Windows only. On a Galaxy Tab it painted the empty overlay black. |
 
 ## `src/core/projectFolders.ts`
 

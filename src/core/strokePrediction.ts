@@ -31,3 +31,15 @@ export function withPrediction<P extends PressurePoint>(points: readonly P[], pr
     }
     return out;
 }
+
+/**
+ * Whether the live overlay may take a low-latency (desynchronized) context on this browser.
+ *
+ * Windows only. The option was added for a PC pen tablet (2026-10-25); on a Galaxy Tab's Chrome a
+ * desynchronized canvas shows its empty, transparent pixels as black, so the page went black under
+ * the overlay until the first stroke. The tablet's Chrome asks for desktop sites and need not say
+ * "Android", so the test names the one platform it was meant for rather than the one it broke.
+ */
+export function lowLatencyOverlay(userAgent: string): boolean {
+    return /Windows/.test(userAgent);
+}
