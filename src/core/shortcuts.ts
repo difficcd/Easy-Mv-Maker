@@ -6,7 +6,11 @@
 /** A key press as the shortcut table reads it. */
 export interface KeyPress { key: string; ctrl: boolean; shift: boolean; alt: boolean; inField: boolean; combo: string }
 /** What the app is doing, for the shortcuts that only make sense in a state. */
-export interface ShortcutState { currentCut?: unknown; clipboard?: unknown; selection?: unknown; textEdit?: unknown }
+/**
+ * What the app is in the middle of, as far as the keys care. `selectionClip`: a copied selection
+ * is what was copied last, so Ctrl+V pastes it rather than the copied cut.
+ */
+export interface ShortcutState { currentCut?: unknown; clipboard?: unknown; selection?: unknown; textEdit?: unknown; selectionClip?: unknown }
 /** An action to take, with its argument for the tool switch. */
 export interface Shortcut { action: string; arg?: string }
 
@@ -168,7 +172,10 @@ export function keymapFrom(value: unknown): Keymap {
  *
  * @param {{key: string, combo: string, ctrl: boolean, shift: boolean, alt: boolean, inField: boolean}} press
  * @param {Record<string, string>} keymap
- * @param {{selection: boolean, textEdit: boolean, currentCut: boolean, clipboard: boolean}} state
+ * Ctrl+C and Ctrl+V act on a floating selection before the cut: a lasso drawn and then Ctrl+C
+ * copied the whole cut, which made a partial copy by keyboard impossible.
+ *
+ * @param {{selection: boolean, textEdit: boolean, currentCut: boolean, clipboard: boolean, selectionClip: boolean}} state
  * @returns {{action: string, arg?: string} | null}
  */
 export function shortcutFor(press: KeyPress, keymap: Keymap, state: ShortcutState): Shortcut | null {
@@ -183,8 +190,8 @@ export function shortcutFor(press: KeyPress, keymap: Keymap, state: ShortcutStat
     }
     if (ctrl && key === 'z' && !shift) return { action: 'undo' };
     if (ctrl && (key === 'Z' || (key === 'z' && shift) || key === 'y')) return { action: 'redo' };
-    if (ctrl && key === 'c') return state.currentCut ? { action: 'copyCut' } : null;
-    if (ctrl && key === 'v') return state.clipboard ? { action: 'pasteCut' } : null;
+    if (ctrl && key === 'c') return state.selection ? { action: 'copySelection' } : state.currentCut ? { action: 'copyCut' } : null;
+    if (ctrl && key === 'v') return state.selectionClip ? { action: 'pasteSelection' } : state.clipboard ? { action: 'pasteCut' } : null;
     if (ctrl && (key === 'd' || key === 'D')) return state.currentCut ? { action: 'duplicateCut' } : null;
     if (key === 'Escape') return state.selection ? { action: 'cancelSelection' } : null;
     if (key === 'Enter') return state.selection ? { action: 'commitSelection' } : null;

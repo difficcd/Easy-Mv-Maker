@@ -343,6 +343,8 @@ export default function App() {
     // What is picked in the cut list, and how much of it is unfolded. Cleared together.
     const cutList = useCutListUi();
     const [hasLassoClip, setHasLassoClip] = useState(false);
+    // Which of the two clipboards was filled last, so Ctrl+V pastes what was just copied.
+    const lastCopyRef = useRef<'cut' | 'selection' | null>(null);
     const fileHandleRef = useRef<any>(null);
     // Shared by both document hooks: the server backup falls back to it for a name, and the
     // local save writes it. Owned here because the two hooks cannot both create it.
@@ -544,6 +546,8 @@ export default function App() {
         const bitmapId = cloneBitmapId(sel.bitmapId, cache);
         lassoClipRef.current = { bitmapId: bitmapId!, w: Math.max(1, Math.round(sel.tw)), h: Math.max(1, Math.round(sel.th)) };
         setHasLassoClip(true);
+        lastCopyRef.current = 'selection';
+        notices.setToast(tr('선택 영역을 복사했습니다'));
         commitSelectionImpl(sel); // keep the original in place
     };
     const pasteLassoSelection = () => {
@@ -661,7 +665,7 @@ export default function App() {
 
     // Keys. Which key means what is core/shortcuts, tested; this is only what each does.
     useShortcuts(keymap, {
-        state: () => ({ selection: !!selection, textEdit: !!textEdit, currentCut: !!currentCutId, clipboard: !!copiedCut }),
+        state: () => ({ selection: !!selection, textEdit: !!textEdit, currentCut: !!currentCutId, clipboard: !!copiedCut, selectionClip: hasLassoClip && lastCopyRef.current === 'selection' }),
         save: () => doSave(false),
         togglePanels: () => {
             toggleAllPanelsRef.current?.();
@@ -680,6 +684,7 @@ export default function App() {
         brushUp: () => setToolSize(brushUp(toolSize)), brushDown: () => setToolSize(brushDown(toolSize)),
         selectAll: () => selectAllAsLasso(),
         copyCut: () => handleCopyCut(currentCutId), pasteCut: () => handlePasteCut(),
+        copySelection: () => copyLassoSelection(), pasteSelection: () => pasteLassoSelection(),
         duplicateCut: () => handleDuplicateCut(currentCutId), deleteCut: () => handleDeleteCut(currentCutId),
         cancelSelection: () => cancelSelection(), commitSelection: () => commitSelection(),
     });
@@ -1064,7 +1069,7 @@ export default function App() {
         // The whole multi-selection when this cut is in it, else just this one. Deep-copied,
         // so later edits to the originals do not reach the clipboard.
         const arr = cutsToCopy(cuts, cutList.selectedCutIds, id).map(c => JSON.parse(JSON.stringify(c)));
-        if (arr.length) setCopiedCut(arr as any);
+        if (arr.length) { setCopiedCut(arr as any); lastCopyRef.current = 'cut'; }
     };
     // Deep-clone a cut's contents: remap layer ids to 1..N (rewriting parentId so
     // folder hierarchy survives), clone referenced bitmaps to fresh ids, copy texts.
