@@ -860,6 +860,7 @@ const EN: Record<string, string> = {
     '미리보기 속도입니다 · 내보내기는 항상 정상 속도': 'Preview speed only; exports always run at normal speed.',
     '재생 설정 — 이 속도를 실제 속도로 굳히기': "Playback settings — make this the film's real speed",
     '붙여넣었습니다 — 캔버스 가운데': 'Pasted, in the middle of the canvas',
+    '선택 영역을 복사했습니다': 'Selection copied',
     '선택 영역': 'Selection',
     '곡선 자': 'Curve ruler',
     '카메라 경로': 'Camera path',
