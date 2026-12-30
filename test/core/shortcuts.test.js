@@ -193,6 +193,14 @@ test('shortcutFor: the conventional combinations depend on what there is to act 
     assert.equal(shortcutFor(press('c', { ctrl: true }), DEFAULT_KEYS, { ...idle, currentCut: false }), null);
 });
 
+test('shortcutFor: Ctrl+C and Ctrl+V take a selection before the cut', () => {
+    // A lasso drawn and then Ctrl+C copied the whole cut: a partial copy by keyboard was impossible.
+    const sel = { ...idle, selection: true };
+    assert.deepEqual(shortcutFor(press('c', { ctrl: true }), DEFAULT_KEYS, sel), { action: 'copySelection' });
+    assert.deepEqual(shortcutFor(press('v', { ctrl: true }), DEFAULT_KEYS, { ...idle, clipboard: true, selectionClip: true }), { action: 'pasteSelection' }, 'the selection was copied last');
+    assert.deepEqual(shortcutFor(press('v', { ctrl: true }), DEFAULT_KEYS, { ...idle, clipboard: true, selectionClip: false }), { action: 'pasteCut' }, 'the cut was copied last');
+});
+
 test('shortcutFor: Escape and Enter belong to a selection; Delete to the cut when nothing else claims it', () => {
     const sel = { ...idle, selection: true };
     assert.deepEqual(shortcutFor(press('Escape'), DEFAULT_KEYS, sel), { action: 'cancelSelection' });
